@@ -2,13 +2,6 @@
 #include <stdio.h>
 
 
-// UNUSED
-// int compare_ints(const void* first, const void* second) {
-//     if (*(const int*)(first) == *(const int*)(second)) return 0;
-//     if (*(const int*)(first) < *(const int*)(second)) return 1;
-//     return -1;
-// }
-
 int compare_idxs(const void* first, const void* second) {
     if (((const int*)(first))[1] == ((const int*)(second))[1]) return 0;
     if (((const int*)(first))[1] < ((const int*)(second))[1]) return 1;
@@ -27,14 +20,12 @@ int main() {
 
     // copy input numbers into array
     char buffer[32];
-    int input_ids[2000];
+    int input_ids[2000]; // INFO: 2000 is an arbitrary number larger than the length of the ID list
     int i = 0;
     while (fgets(buffer, sizeof(buffer), input_file) != NULL) {
         input_ids[i] = atoi(buffer);
         i++;
     }
-    // DEBUG: report total number of IDs
-    // printf("copied %d IDs.\n", i);
 
     // close file
     fclose(input_file);
@@ -44,16 +35,18 @@ int main() {
         input_ids[j] = -1;
     }
 
-    // UNUSED
-    // qsort(input_ids, 2000, sizeof(int), *compare_ints);
-
     int counts[1000][2];
+    // NOTE: this array is sized to 1000 because IDs don't exceed 3 digits, so I'm assuming 0–999 are valid IDs.
+    // Technically only 900 IDs are needed here, as strictly enforcing 3-digits allows only 100–999 as valid IDs, but we don't know if 0–99 are invalid, or just not present here.
+    // Furthermore, applying an offset to convert ID<->index would make the code less readable and add an additional potential point of failure.
+    // I could dynamically size the lists to only have as many indices as needed, but that is a lot of additional work for a relatively small reduction in memory requirement.
+
     // initialize counts
     for (int i=0; i<1000; i++) {
         counts[i][0] = i;
         counts[i][1] = 0;
     }
-    // count
+    // count IDs
     for (int i=0; i<2000; i++) {
         if (input_ids[i] == -1) continue;
         counts[input_ids[i]][1]++;
@@ -61,13 +54,6 @@ int main() {
 
     // sort the counts highest to lowest
     qsort(counts, 1000, sizeof(int)*2, *compare_idxs);
-    
-    printf("%s", "\n");
-
-    // DEBUG: print sorted IDs w/ counts
-    // for (int i=0; i<1000; i++) {
-    //     printf("%d: %d\n", counts[i][0], counts[i][1]);
-    // }
 
     printf("\n\nMOST COMMON 3 IDS ARE:\n%d: %d\n%d: %d\n%d: %d\n", counts[0][0], counts[0][1], counts[1][0], counts[1][1], counts[2][0], counts[2][1]);
 
