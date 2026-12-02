@@ -57,5 +57,24 @@ int main() {
 
     printf("\n\n3 MOST COMMON IDS ARE:\n%d: %d\n%d: %d\n%d: %d\n", counts[0][0], counts[0][1], counts[1][0], counts[1][1], counts[2][0], counts[2][1]);
 
+    // Part one goal: multiply the 3 most common IDs together
+    int answer_one = counts[0][0]*counts[1][0]*counts[2][0];
+
+    printf("PART ONE ANSWER = %d * %d * %d = %d\n", counts[0][0], counts[1][0], counts[2][0], answer_one);
+
+    // start from the end of the list and look back for an ID with a nonzero count
+    i = 999;
+    while (counts[i][1] <= 0) {
+        i--;
+    }
+
+    // least common IDs are the one we found and the two before it
+    printf("\n\n3 LEAST COMMON IDS ARE:\n%d: %d\n%d: %d\n%d: %d\n", counts[i][0], counts[i][1], counts[i-1][0], counts[i-1][1], counts[i-2][0], counts[i-2][1]);
+
+    // Part two goal: multiply the 3 least common IDs together
+    int answer_two = counts[i][0]*counts[i-1][0]*counts[i-2][0];
+
+    printf("PART TWO ANSWER = %d * %d * %d = %d\n", counts[i][0], counts[i-1][0], counts[i-2][0], answer_two);
+
     return 0;
 }
