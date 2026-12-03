@@ -62,4 +62,6 @@ int main() {
         }
     }
     printf("\nPART TWO: TOTAL SQUARES FOUND = %d\n\n", squares_count);
+
+    return 0;
 }
