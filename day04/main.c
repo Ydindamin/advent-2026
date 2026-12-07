@@ -32,7 +32,6 @@ void clear_buffer(char* buff, int buff_length) {
     for (int i=0; i<buff_length; i++) buff[i] = '\0';
 }
 
-// int count_unique_colors(char* barcode, int barcode_len) {
 int count_unique_colors(char* barcode) {
     int barcode_len = strlen(barcode);
     int colors[6] = {0, 0, 0, 0, 0, 0}; // flags telling if roygbv (respectively) exists in barcode
@@ -61,15 +60,14 @@ int count_unique_colors(char* barcode) {
     return colors[0]+colors[1]+colors[2]+colors[3]+colors[4]+colors[5];
 }
 
-// char get_first_color(char* barcode, int barcode_len) {
-char get_first_color(char* barcode) {
-    // for (int i=0; i<barcode_len; i++) {
-    for (int i=0; i<strlen(barcode); i++) {
-        if (&(barcode[i]) == NULL) return '#';
-        if (barcode[i] != '?') return barcode[i];
-    }
-    return '\0';
-}
+// char get_first_color(char* barcode) {
+//     // for (int i=0; i<barcode_len; i++) {
+//     for (int i=0; i<strlen(barcode); i++) {
+//         if (&(barcode[i]) == NULL) return '#';
+//         if (barcode[i] != '?') return barcode[i];
+//     }
+//     return '\0';
+// }
 
 char get_nth_color(char* barcode, int n) {
     if (barcode == NULL || n>6 || n>strlen(barcode)) return ' ';
@@ -101,18 +99,20 @@ char get_nth_unique_color(char* barcode, int n) {
     return '\0';
 }
 
-int count_wildcards(char* barcode, int barcode_len) {
+// int count_wildcards(char* barcode, int barcode_len) {
+int count_wildcards(char* barcode) {
     int wildcards = 0;
-    for (int i=0; i<barcode_len; i++) {
+    for (int i=0; i<strlen(barcode); i++) {
         if (&(barcode[i]) == NULL) break;
         if (barcode[i] == '?') wildcards++;
     }
     return wildcards;
 }
 
-int count_leading_wildcards(char* barcode, int barcode_len) {
+// int count_leading_wildcards(char* barcode, int barcode_len) {
+int count_leading_wildcards(char* barcode) {
     int wildcards = 0;
-    for (int i=0; i<barcode_len; i++) {
+    for (int i=0; i<strlen(barcode); i++) {
         if (&(barcode[i]) == NULL) return -1;
         if (barcode[i] == '?'){
             wildcards++;
@@ -123,9 +123,10 @@ int count_leading_wildcards(char* barcode, int barcode_len) {
     return wildcards;
 }
 
-int count_trailing_wildcards(char* barcode, int barcode_len) {
+// int count_trailing_wildcards(char* barcode, int barcode_len) {
+int count_trailing_wildcards(char* barcode) {
     int wildcards = 0;
-    for (int i=barcode_len-1; i>=0; i--) {
+    for (int i=strlen(barcode)-1; i>=0; i--) {
         if (&(barcode[i]) == NULL) return -1;
         if (barcode[i] == '?'){
             wildcards++;
@@ -136,14 +137,10 @@ int count_trailing_wildcards(char* barcode, int barcode_len) {
     return wildcards;
 }
 
-void get_inner_gaps(char* barcode, int code_len, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
-    // printf("inner_gaps(): code_len=%d, l=%d, t=%d\n", code_len, leading_wildcards, trailing_wildcards);
-    // gaps_count = malloc(sizeof(int));
-    // *gaps_count = 0;
+// void get_inner_gaps(char* barcode, int code_len, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
+void get_inner_gaps(char* barcode, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
+    int code_len = strlen(barcode);
     *gaps_count = 0;
-    // printf("gaps count=%d\n", *gaps_count);
-    // gaps = malloc(sizeof(int) * ((code_len-(leading_wildcards+trailing_wildcards))/2));
-    // printf("gaps size=%d\n", sizeof(gaps)/sizeof(int));
 
     bool wc_status = false;
     bool last_status = wc_status;
@@ -171,67 +168,22 @@ void get_inner_gaps(char* barcode, int code_len, int leading_wildcards, int trai
     // printf("GAPS COUNTED: %d\n", *gaps_count);
 }
 
-// void generate_instructions(char* barcode, int code_len, char* instr, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
-void generate_instructions(char* barcode, char* instr, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
-    int code_len = strlen(barcode);
-    int unique_colors = count_unique_colors(barcode);
-    switch (unique_colors) {
-        case 0:
-            strcpy(instr, "r");
-            return;
-        case 1:
-            sprintf(instr, "%c", get_first_color(barcode));
-            return;
+bool check_instructions(char* instr, char* barcode) {
+    // printf("checking instructions...\n");
+    if (strlen(instr)==0) {
+        printf("ERROR: CHECKING W/ EMPTY INSTR!\n");
+        return false;
     }
-    for (int i=unique_colors; i<=code_len; i++) {
-        if (leading_wildcards == 0) {
-
-        }
-    }
-}
-
-// void characterize_barcode(char* barcode, int code_len, char* instr, int* instr_len) {
-// void analyze_barcode(char* barcode, int code_len, char* instr) {
-void analyze_barcode(char* barcode, char* instr) {
-    int code_len = strlen(barcode);
-    int leading_wildcards = count_leading_wildcards(barcode, code_len);
-    int trailing_wildcards = count_trailing_wildcards(barcode, code_len);
-    int unique_colors = count_unique_colors(barcode);
-    int* gaps = malloc(sizeof(int) * ((code_len-(leading_wildcards+trailing_wildcards))/2));
-    int gaps_count = 0;
-
-    if (DEBUG_3) printf("\ncharacterizing '%s' (len %d)...\n", barcode, code_len);
-    get_inner_gaps(barcode, code_len, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-    if (DEBUG_3) {
-        printf("barcode characterization result:\n\tbarcode=%s\n\tbarcode length=%d\n\tleading ?s=%d\n\ttrailing ?s=%d\n\tgaps (%d)={",
-            barcode,
-            code_len,
-            leading_wildcards,
-            trailing_wildcards,
-            gaps_count
-            );
-        for (int i=0; i<gaps_count; i++) {
-            if (i>0) printf(",");
-            printf(" %d", gaps[i]);
-        }
-        printf(" }\n\n");
-    }
-
-    // generate_instructions(barcode, code_len, instr, instr_len, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-    // generate_instructions(barcode, code_len, instr, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-    generate_instructions(barcode, instr, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-
-    free(gaps);
-}
-
-// bool check_instructions(const char* instr, int instr_len, const char* barcode, int barcode_len) {
-bool check_instructions(const char* instr, const char* barcode) {
     int instr_len = strlen(instr);
     int barcode_len = strlen(barcode);
     char* test_string = malloc(sizeof(char) * (barcode_len+1));
+    // strcpy(test_string, "\0");
+    // printf("variables initialized...\n");
+
     for (int i=0; i<barcode_len; i++) {
         test_string[i] = instr[i%instr_len];
     }
+    // printf("test_str=%s\n", test_string);
     // printf("TARGET STRING:\t%s\nTEST STRING:\t%s ('%s' len:%d)\n", barcode, test_string, instr, instr_len);
     
     bool instruction_ok = true;
@@ -248,6 +200,117 @@ bool check_instructions(const char* instr, const char* barcode) {
     }
     free(test_string);
     return instruction_ok;
+}
+
+void generate_instructions(char* barcode, char* instr, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
+    // printf("generating instructions...\n");
+    int code_len = strlen(barcode);
+    int unique_colors = count_unique_colors(barcode);
+    switch (unique_colors) {
+        case 0:
+            strcpy(instr, "r");
+            return;
+        case 1:
+            sprintf(instr, "%c", get_nth_color(barcode, 1));
+            return;
+    }
+    // int non_wildcards = strlen(barcode) - count_wildcards(barcode);
+
+    // printf("generate color index...\n");
+    // allow ourselves to iterate through the colors via index
+    char color_index[unique_colors];
+    for (int i=1; i<=unique_colors; i++) {
+        // printf("\twrite %c to color_index[%d]\n", get_nth_unique_color(barcode, i), i-1);
+        color_index[i-1] = get_nth_unique_color(barcode, i);
+    }
+
+    // printf("create proto instruction...\n");
+    char* proto_instr = malloc(sizeof(char) * (1+MAX_BARCODE_LENGTH));
+    sprintf(proto_instr, "%c", color_index[0]);
+    // printf("\tcolor index 0=%c\n", color_index[0]);
+    // printf("\tproto_instr=%s\n", proto_instr);
+    // strcpy(proto_instr, "\0");
+    // for (int i=0; i<strlen(proto_instr); i++) {
+    //     proto_instr[i] = color_index[0];
+    // }
+
+    // printf("setting up incrementing loop...\n");
+    int instr_indices[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    // printf("instruction index established...\n");
+    // int proto_length = strlen(proto_instr);
+
+    // do {
+    //     for (int i=0; i<8; i++) {
+    //         if (instr_indices[i] == -1) {
+    //             proto_instr[i] = '\0';
+    //             break;
+    //         }
+    //         instr_indices[i]++;
+    //         if (instr_indices[i] > unique_colors) {
+    //             if (i==7) return;
+    //             instr_indices[i] = 0;
+    //             instr_indices[i+1]++;
+    //         }
+    //         proto_instr[i] = color_index[instr_indices[i]];
+    //         printf("\t%d:%c\n", i, proto_instr[i]);
+    //     }
+    //     // printf("\tgenerated:%s, %d\n", proto_instr, (bool)check_instructions(proto_instr, barcode));
+    // } while (!check_instructions(proto_instr, barcode));
+
+    do {
+        // increment
+        instr_indices[0]++;
+        for (int i=0; i<8; i++) {
+            if (instr_indices[i] >= unique_colors) {
+                if (i==7) {
+                    printf("\nERROR: exhausted all possibilities...\n");
+                    return;
+                } 
+                instr_indices[i] = 0;
+                instr_indices[i+1]++;
+            }
+        }
+        // assemble
+        for (int i=0; i<8; i++) {
+            if (instr_indices[i] == -1) {
+                proto_instr[i] = '\0';
+            }
+            proto_instr[i] = color_index[instr_indices[i]];
+            // printf("\t%d:%c\n", i, proto_instr[i]);
+        }
+        // printf("\tgenerated:%s, %d\n", proto_instr, (bool)check_instructions(proto_instr, barcode));
+    } while (!check_instructions(proto_instr, barcode));
+    strcpy(instr, proto_instr);
+}
+
+void analyze_barcode(char* barcode, char* instr) {
+    int code_len = strlen(barcode);
+    int leading_wildcards = count_leading_wildcards(barcode);
+    int trailing_wildcards = count_trailing_wildcards(barcode);
+    // int unique_colors = count_unique_colors(barcode);
+    int* gaps = malloc(sizeof(int) * ((code_len-(leading_wildcards+trailing_wildcards))/2));
+    int gaps_count = 0;
+
+    if (DEBUG_3) printf("\ncharacterizing '%s' (len %d)...\n", barcode, code_len);
+    get_inner_gaps(barcode, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
+    if (DEBUG_3) {
+        printf("barcode characterization result:\n\tbarcode=%s\n\tbarcode length=%d\n\tleading ?s=%d\n\ttrailing ?s=%d\n\tgaps (%d)={",
+            barcode,
+            code_len,
+            leading_wildcards,
+            trailing_wildcards,
+            gaps_count
+            );
+        for (int i=0; i<gaps_count; i++) {
+            if (i>0) printf(",");
+            printf(" %d", gaps[i]);
+        }
+        printf(" }\n\n");
+    }
+
+    generate_instructions(barcode, instr, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
+
+    free(gaps);
 }
 
 
@@ -275,43 +338,23 @@ int main() {
     fclose(input_file);
     printf("Copied %d barcodes.\n", line);
     
-    int instructions = 0;
+    int instr_total = 0;
     for (int i=0; i<line; i++) {
         int barcode_len = strlen(barcodes[i]);
         char instr[MAX_BARCODE_LENGTH+1];
         strcpy(instr, "\0");
         
+        // printf("barcode #%d: %s\n", i, barcodes[i]);
         analyze_barcode(barcodes[i], instr);
 
-        // switch (count_unique_colors(barcodes[i])) {
-        //     case 0:
-        //         strcpy(instr, "r\0");
-        //         break;
-        //     case 1:
-        //         // sprintf(instr, "%c\0", get_first_color(barcodes[i], barcode_len));
-        //         sprintf(instr, "%c\0", get_first_color(barcodes[i]));
-        //         break;
-        //     case 2:
-        //         //TODO
-        //     case 3:
-        //         //TODO
-        //     case 4:
-        //         //TODO
-        //     case 5:
-        //         //TODO
-        //     case 6:
-        //         //TODO
-        //     case 7:
-        //         //TODO
-        //     case 8:
-        //         //TODO
-        //         break;
-        // }
-        instructions += strlen(instr);
-        if (strlen(instr) > 0 && DEBUG_2) printf("barcode%d=%s:  \tinstructions='%s'(%d instr, total=%d)\n", i, barcodes[i], instr, strlen(instr), instructions);
+        instr_total += strlen(instr);
+        if (strlen(instr) > 0 && DEBUG_2) printf("barcode%d=%s:  \tinstructions='%s'(%d instr, total=%d)\n", i, barcodes[i], instr, strlen(instr), instr_total);
+        else if (strlen(instr) == 0 && DEBUG_2) {
+            printf("\nERROR AT INDEX %d: instr length 0...\n\n", i);
+        }
     }
 
-    printf("\nPART ONE: INSTRUCTIONS PERFORMED = %d\n\n", instructions);
+    printf("\nPART ONE: INSTRUCTIONS PERFORMED = %d\n\n", instr_total);
 
     //####################################################
     //#### TEST AREA - TODO: DELETE WHEN DONE TESTING ####
@@ -325,12 +368,14 @@ int main() {
     // characterize_barcode("??yo?yo?", 8, instr, &instr_len);
     // analyze_barcode("??yo?yo?", 8, instr);
     analyze_barcode("??yo?yo?", instr);
+    printf("%s: %s (%d instr.)\n", "??yo?yo?", instr, strlen(instr));
     
     strcpy(instr, "\0");
     // instr_len = 0;
     // characterize_barcode("y?o??y?o", 8, instr, &instr_len);
     // analyze_barcode("y?o??y?o", 8, instr);
     analyze_barcode("y?o??y?o", instr);
+    printf("%s: %s (%d instr.)\n", "y?o??y?o", instr, strlen(instr));
 
     free(instr);
     //####################################################
