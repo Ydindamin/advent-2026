@@ -91,65 +91,6 @@ char get_nth_unique_color(char* barcode, int n) {
     return '\0';
 }
 
-int count_wildcards(char* barcode) {
-    int wildcards = 0;
-    for (int i=0; i<strlen(barcode); i++) {
-        if (&(barcode[i]) == NULL) break;
-        if (barcode[i] == '?') wildcards++;
-    }
-    return wildcards;
-}
-
-int count_leading_wildcards(char* barcode) {
-    int wildcards = 0;
-    for (int i=0; i<strlen(barcode); i++) {
-        if (&(barcode[i]) == NULL) return -1;
-        if (barcode[i] == '?'){
-            wildcards++;
-            continue;
-        }
-        break;
-    }
-    return wildcards;
-}
-
-int count_trailing_wildcards(char* barcode) {
-    int wildcards = 0;
-    for (int i=strlen(barcode)-1; i>=0; i--) {
-        if (&(barcode[i]) == NULL) return -1;
-        if (barcode[i] == '?'){
-            wildcards++;
-            continue;
-        }
-        break;
-    }
-    return wildcards;
-}
-
-// UNUSED:
-void get_inner_gaps(char* barcode, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
-    int code_len = strlen(barcode);
-    *gaps_count = 0;
-
-    bool wc_status = false;
-    bool last_status = wc_status;
-    for (int i=leading_wildcards; i<code_len-trailing_wildcards; i++) {
-        last_status = wc_status;
-        if (barcode[i]=='?') wc_status = true;
-        else wc_status = false;
-
-        if (wc_status && !last_status) {
-            gaps[(*gaps_count)] = 0;
-        }
-        if (wc_status) {
-            gaps[(*gaps_count)]++;
-        }
-        if (last_status && !wc_status) {
-            (*gaps_count)++;
-        }
-    }
-}
-
 bool check_instructions(char* instr, char* barcode) {
     if (strlen(instr)==0) {
         printf("ERROR: CHECKING W/ EMPTY INSTR!\n");
@@ -174,8 +115,7 @@ bool check_instructions(char* instr, char* barcode) {
     return instruction_ok;
 }
 
-void generate_instructions(char* barcode, char* instr, int leading_wildcards, int trailing_wildcards, int* gaps, int* gaps_count) {
-    int code_len = strlen(barcode);
+void generate_instructions(char* barcode, char* instr) {
     int unique_colors = count_unique_colors(barcode);
     switch (unique_colors) {
         case 0:
@@ -219,54 +159,23 @@ void generate_instructions(char* barcode, char* instr, int leading_wildcards, in
     strcpy(instr, proto_instr);
 }
 
-void analyze_barcode(char* barcode, char* instr) {
-    int code_len = strlen(barcode);
-    int leading_wildcards = count_leading_wildcards(barcode);
-    int trailing_wildcards = count_trailing_wildcards(barcode);
-    int* gaps = malloc(sizeof(int) * ((code_len-(leading_wildcards+trailing_wildcards))/2));
-    int gaps_count = 0;
-
-    if (DEBUG_3) printf("\ncharacterizing '%s' (len %d)...\n", barcode, code_len);
-    get_inner_gaps(barcode, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-    if (DEBUG_3) {
-        printf("barcode characterization result:\n\tbarcode=%s\n\tbarcode length=%d\n\tleading ?s=%d\n\ttrailing ?s=%d\n\tgaps (%d)={",
-            barcode,
-            code_len,
-            leading_wildcards,
-            trailing_wildcards,
-            gaps_count
-            );
-        for (int i=0; i<gaps_count; i++) {
-            if (i>0) printf(",");
-            printf(" %d", gaps[i]);
-        }
-        printf(" }\n\n");
-    }
-
-    generate_instructions(barcode, instr, leading_wildcards, trailing_wildcards, gaps, &gaps_count);
-
-    free(gaps);
-}
-
 bool test_instr_len_n(const char* barcode, const int n) {
     if (n<1) {
         printf("ERROR: INVALID INSTR LENGTH! MUST BE >0\n");
         return false;
     }
     
-    printf("n=%d\n", n);
+    // printf("n=%d\n", n);
     int barcode_len = strlen(barcode);
-    // printf("barcode_len=%d\n", barcode_len);
     char* test_instr = malloc(sizeof(char) * (1+n));
     strcpy(test_instr, "\0");
-    printf("constructing test_instr...\n");
+    // printf("constructing test_instr...\n");
     for (int i=0; i<n; i++) {
         sprintf(test_instr, "%s%s", test_instr, "?");
     }
-    printf("test_instr=%s\n", test_instr);
+    // printf("test_instr=%s\n", test_instr);
         
     for (int i=0; i<barcode_len; i++) {
-        // printf("len=%d:%d\n", n, i);
         if (barcode[i] != '?' && test_instr[i%n] != barcode[i]) {
             if (test_instr[i%n] == '?') {
                 test_instr[i%n] = barcode[i];
@@ -303,11 +212,12 @@ int main() {
     
     int instr_total = 0;
     for (int i=0; i<line; i++) {
-        int barcode_len = strlen(barcodes[i]);
+        // int barcode_len = strlen(barcodes[i]);
         char instr[MAX_BARCODE_LENGTH+1];
         strcpy(instr, "\0");
         
-        analyze_barcode(barcodes[i], instr);
+        // analyze_barcode(barcodes[i], instr);
+        generate_instructions(barcodes[i], instr);
 
         instr_total += strlen(instr);
         if (strlen(instr) > 0 && DEBUG_2) printf("barcode%d=%s:  \tinstructions='%s'(%d instr, total=%d)\n", i, barcodes[i], instr, strlen(instr), instr_total);
@@ -337,77 +247,13 @@ int main() {
 
     // printf("%s", megabarcode);
 
-    // int cycles = 0;
-
-    // char color_index[NUM_COLORS] = "roygbv";
     int instr_length = 1;
-    // int* proto_instr = malloc(sizeof(int) * megabarcode_length); // int indices of all chars in instr
-    // char* instr = malloc(sizeof(char) * (1+instr_length)); // actual instruction string to be checked
-    
-    // for (int i=0; i<megabarcode_length; i++) {
-    //     proto_instr[i] = -1;
-    // }
-
-    // printf("entering loop...\n");
-    // do {
-    //     printf("in loop, len=%d...\n", instr_length);
-    //     instr_length++;
-    //     instr = realloc(instr, sizeof(char) * (1+instr_length));
-    //     strcpy(instr, "\0");
-    //     printf("setting up new instr...\n");
-    //     for (int i=0; i<instr_length; i++) {
-    //         // printf("%d:\n", i);
-    //         sprintf(instr, "%s%s", instr, "?");
-    //         // printf("%d:instr=%s\n", i, instr);
-    //     }
-    //     printf("done...\nmolding instr...\n");
-    //     mold_instructions(instr, megabarcode);
-    //     printf("done...\nchecking instr...\n");
-    // } while (instr_length <= megabarcode_length && !check_instructions_wildcards(instr, megabarcode));
     while (instr_length <= megabarcode_length && !test_instr_len_n(megabarcode, instr_length)) {
-        printf("instr_length=%d / %d...\n", instr_length, megabarcode_length);
         instr_length++;
+        // printf("testing instr_length=%d / %d...\n", instr_length, megabarcode_length);
     }
 
-    // printf("\nPART TWO: INSTRUCTION LENGTH = %d\n(found after %d attempts)\n\n", strlen(instr));//, cycles);
-    printf("\nPART TWO: INSTRUCTION LENGTH = %d\n\n", instr_length);//, cycles);
-
-    // do {
-    //     cycles++;
-    //     // increment
-    //     proto_instr[0]++;
-    //     for (int i=0; i<instr_length; i++) {
-    //         // printf("\ti1=%d:%d\n", i, proto_instr[i]);
-    //         if (proto_instr[i] == -1) break;
-    //         if (proto_instr[i]>= NUM_COLORS) {
-    //             if (i==(megabarcode_length-1)) {
-    //                 printf("\nERROR: exhausted all possibilities...\n");
-    //                 return 2; // ERROR CODE 2: instructions not possible?
-    //             }
-    //             if (i==(instr_length-1)) {
-    //                 instr_length++;
-    //                 instr = realloc(instr, sizeof(char) * (1+instr_length));
-    //                 printf("instr_length=%d\n", instr_length);
-    //             }
-    //             proto_instr[i] = 0;
-    //             proto_instr[i+1]++;
-    //         }
-    //     }
-
-    //     //assemble
-    //     for (int i=0; i<megabarcode_length; i++) {
-    //         // printf("\ti2=%d\n", i);
-    //         if (proto_instr[i] == -1) {
-    //             instr[i] = '\0';
-    //             break;
-    //         }
-    //         instr[i] = color_index[proto_instr[i]];
-    //     }
-    //     // printf("\t\tinstr=\t'%s'\n", instr);
-    // } while (!check_instructions(instr, megabarcode));
-
-    // printf("\nPART TWO: INSTRUCTION LENGTH = %d\n(found after %d attempts)\n\n", strlen(instr), cycles);
-
+    printf("\nPART TWO: INSTRUCTION LENGTH = %d\n\n", instr_length);
 
     free(megabarcode);
     return 0;
