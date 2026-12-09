@@ -11,6 +11,7 @@
 #define RECURSION_LIMIT 10000
 
 int deepest_level = 0;
+int node_count = 0;
 
 
 typedef struct DisplayNumber {
@@ -106,7 +107,7 @@ bool display_is_new_result(const char* this_display, const int* results, const i
     return true;
 }
 
-
+// PART TWO FUNCTIONS:
 
 DisplayNumber* get_last_node(DisplayNumber* root) {
     DisplayNumber* current_node = root;
@@ -130,23 +131,17 @@ DisplayNumber* get_node_by_value(DisplayNumber* root, int target_value) {
 }
 
 void initialize_DisplayNumber(DisplayNumber* root, DisplayNumber* self, char** button_set, int new_value) {
-    printf("initializing with value %d...\n", new_value);
-    // printf("\tsetting value...\n");
+    // printf("initializing with value %d...\n", new_value); // DEBUG
     self->value = new_value;
-    // printf("\tsetting text...\n");
     itoa(new_value, self->text, 10);
-    // printf("\tsetting prev_node...\n");
     if (self == root)  self->prev_node = NULL;
     else  self->prev_node = get_last_node(root);
-    // printf("\tlinking from last_node...\n");
     if (self->prev_node != NULL) (self->prev_node)->next_node = self;
-    // printf("\tsetting next_node...\n");
     self->next_node = NULL;
-    // printf("\tsetting button links...\n");
     for (int i=0; i<NUM_BUTTONS; i++)  self->button_links[i] = NULL;
 }
 
-void branch(const DisplayNumber* root, char** button_set, DisplayNumber* trunk, int level) {
+void branch(DisplayNumber* root, char** button_set, DisplayNumber* trunk, int level) {
     if (level > deepest_level)  deepest_level = level;
     if (level > RECURSION_LIMIT) {
         printf("\nHALTING! REACHED RECURSION LEVEL %d!\n\n", RECURSION_LIMIT);
@@ -157,22 +152,23 @@ void branch(const DisplayNumber* root, char** button_set, DisplayNumber* trunk, 
         strncpy(dummy_input, trunk->text, 4);
         int result = press_button(dummy_input, button_set[i]);
         if (result < 0) {
-            printf("Level %d: %d failed to branch %s (result<0)\n", level, trunk->value, button_set[i]);
+            // printf("Level %d: %d failed to branch %s (result<0)\n", level, trunk->value, button_set[i]); // DEBUG
             continue;
         }
         if (result > 9999) {
-            // printf("Level %d: %d failed to branch %s (result>9999)\n", level, trunk->value, button_set[i]);
+            // printf("Level %d: %d failed to branch %s (result>9999)\n", level, trunk->value, button_set[i]); // DEBUG
             continue;
         }
         DisplayNumber* branch_target = get_node_by_value(root, result);
         if (branch_target != NULL) {
             trunk->button_links[i] = branch_target;
-            // printf("Level %d: %d's branch %d via %s already exists\n", level, trunk->value, result, button_set[i]);
+            // printf("Level %d: %d's branch %d via %s already exists\n", level, trunk->value, result, button_set[i]); // DEBUG
             continue;
         }
-        printf("Level %d: %d branched successfully to %d with %s\n", level, trunk->value, result, button_set[i]);
+        // printf("Level %d: %d branched successfully to %d with %s\n", level, trunk->value, result, button_set[i]); // DEBUG
         DisplayNumber* new_number = malloc(sizeof(DisplayNumber));
         initialize_DisplayNumber(root, new_number, button_set, result);
+        node_count++;
         branch(root, button_set, new_number, ++level);
         continue;
     }
@@ -180,18 +176,15 @@ void branch(const DisplayNumber* root, char** button_set, DisplayNumber* trunk, 
 }
 
 void free_all_nodes(DisplayNumber* root) {
-    DisplayNumber* current_node = get_last_node(root);
-    while (current_node->prev_node != NULL) {
-        current_node = current_node->prev_node;
-        free(current_node->next_node);
+    DisplayNumber* current_node = root;
+    while (current_node->next_node != NULL) {
+        current_node = current_node->next_node;
+        free(current_node->prev_node);
     }
     free(current_node);
 }
 
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////// ENTER MAIN ///////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
 int main() {    
@@ -207,20 +200,20 @@ int main() {
     while (fgets(buffer, BUFFER_LENGTH, input_file) != NULL) {
         line++;
     }
-    printf("Copied %d lines.\n", line);
+    printf("\nCopied %d lines.\nBUTTON SET:\n", line);
 
     char* token = strtok(buffer, " ");
     int button = 0;
     while (token != NULL) {
-        // printf("token%d=\t%s\n", button, token);
         buttons[button] = malloc(sizeof(char) * (1+strlen(token)));
         strcpy(buttons[button], token);
-        // printf("button%d=\t%s\n", button, buttons[button]);
         strip_brackets(buttons[button]);
-        printf("button%d=\t%s\n", button, buttons[button]);
+        printf("\t%d: %s\n", button, buttons[button]); // DEBUG
         button++;
         token = strtok(NULL, " ");
     }
+    printf("\n");
+
     free(buffer);
     fclose(input_file);
     
@@ -231,7 +224,6 @@ int main() {
     for (int i=1; i<COMBO_DEPTH; i++) {
         total_combos *= NUM_BUTTONS;
     }
-    printf("\n%d-button combinations = %d^%d = %d\n", COMBO_DEPTH, NUM_BUTTONS, COMBO_DEPTH, total_combos);
 
     int num_results = 0;
     int* results = malloc(0);
@@ -243,20 +235,20 @@ int main() {
     int cycle = 0;
     while (cycle<total_combos) {
 
-        // print debug info:
         char this_display[DISPLAY_WIDTH] = "0\0";
-        printf("BEGIN CYCLE %d (", cycle);
-        for (int i=0; i<COMBO_DEPTH; i++) {
-            printf(" %d", iteration[i]);
-        }
-        printf(" ):\n");
+        // // print debug info:
+        // printf("BEGIN CYCLE %d (", cycle);
+        // for (int i=0; i<COMBO_DEPTH; i++) {
+        //     printf(" %d", iteration[i]);
+        // }
+        // printf(" ):\n");
         
         // press buttons for current cycle:
         for (int i=0; i<COMBO_DEPTH; i++) {
             press_button(this_display, buttons[iteration[i]]);
-            printf("pressed %s\tdisplay:%s\n", buttons[iteration[i]], this_display);
+            // printf("pressed %s\tdisplay:%s\n", buttons[iteration[i]], this_display); // DEBUG
         }
-        printf("RESULTING DISPLAY:%s\n", this_display);
+        // printf("RESULTING DISPLAY:%s\n", this_display); // DEBUG
 
         // check and store result:
         if (display_is_new_result(this_display, results, num_results)) {
@@ -271,19 +263,15 @@ int main() {
             }
             results = temp_results;
             results[num_results-1] = atoi(this_display);
-            printf("NEW RESULT (%d)!\n", results[num_results-1]);
+            // printf("NEW RESULT (%d)!\n", results[num_results-1]); // DEBUG
         }
-
-        printf("\n");
+        // printf("\n");
 
         // iterate to next cycle's combo:
         iteration[0]++;
         for (int i=0; i<COMBO_DEPTH; i++) {
             if (iteration[i] == NUM_BUTTONS) {
-                if (i==COMBO_DEPTH-1) {
-                    printf("END CYCLE REACHED.\n");
-                    break;
-                }
+                if (i==COMBO_DEPTH-1)  break;
                 iteration[i] = 0;
                 iteration[i+1]++;
             }
@@ -292,12 +280,12 @@ int main() {
         cycle++;
     }
     
-    printf("\nTOTAL UNIQUE RESULTS = %d\n", num_results);
+    printf("\nTOTAL UNIQUE RESULTS=%d\n", num_results);
 
     int result_sum = 0;
     for (int i=0; i<num_results; i++)  result_sum += results[i];
 
-    printf("\nPART ONE: SUM OF ALL UNIQUE RESULTS = %d\n", result_sum);
+    printf("\nPART ONE SOLUTION: SUM OF ALL UNIQUE RESULTS = %d\n", result_sum);
     // DEBUG: print all unique results
     // for (int i=0; i<num_results; i++) {
     //     printf("\t%d:%d\n", i, results[i]);
@@ -310,41 +298,23 @@ int main() {
 
 
 
-    printf("\nBEGINNING PART TWO...\n\ncreating root...\n");
-    DisplayNumber* DisplayNumber_0 = malloc(sizeof(DisplayNumber));
-    printf("created... initializing...\n");
-    initialize_DisplayNumber(DisplayNumber_0, DisplayNumber_0, buttons, 0);
-    printf("initialized... branching...\n");
-    branch(DisplayNumber_0, buttons, DisplayNumber_0, 0);
-    // DisplayNumberListNode* list_root = malloc(sizeof(DisplayNumberListNode));
-    // initialize_DisplayNumberListNode();
-
-    printf("\nDEEPEST RECURSION LEVEL=%d\n", deepest_level);
+    printf("\nBEGINNING PART TWO...\n");
+    DisplayNumber* displaynumber_0 = malloc(sizeof(DisplayNumber));
+    initialize_DisplayNumber(displaynumber_0, displaynumber_0, buttons, 0);
+    node_count = 1;
+    branch(displaynumber_0, buttons, displaynumber_0, 0);
+    printf("\nDONE!\n\nTOTAL NODE COUNT=%d\nDEEPEST RECURSION LEVEL=%d\n", node_count, deepest_level);
 
     int big_sum = 0;
-    DisplayNumber* current_node = DisplayNumber_0;
+    DisplayNumber* current_node = displaynumber_0;
     while (current_node != NULL) {
         big_sum += current_node->value;
         current_node = current_node->next_node;
     }
 
-    printf("\nSUM OF ALL UNIQUE NUMBERS: %d\n\n", big_sum);
+    printf("\nPART TWO SOLUTION: SUM OF ALL UNIQUE NUMBERS = %d\n\n", big_sum);
 
-
-
-
-
-
-    // DisplayNumberListNode* current_node = list_root;
-    // while (current_ptr != NULL) {
-    //     DisplayNumberListNode* next_ptr = current_ptr->next_node;
-    //     DisplayNumber* this_number = current_ptr->self;
-    // }
-    // free(root);
-    for (int i=0; i<button; i++) {
-        // printf("button %d/%d:\t", i+1, button);
-        free(buttons[i]);
-        // printf("freed.\n");
-    }
+    free_all_nodes(displaynumber_0);
+    for (int i=0; i<button; i++)  free(buttons[i]);
     free(buttons);
 }
