@@ -10,7 +10,11 @@
 #define DEBUG_PARSE_FILE 0
 #define DEBUG_GET_NUMS 0
 #define DEBUG_INITIAL_PLACE 0
-#define DEBUG_SUCCESSIVE_PASSES 1
+#define DEBUG_SUCCESSIVE_PASSES 0
+#define DEBUG_PLACED_SUCCESSIVE 0
+#define DEBUG_UNPLACED_POINTS 1
+#define DEBUG_FIND_X 1
+#define DEBUG_FIND_X_DETAIL 1
 
 
 typedef enum Instruction {
@@ -38,9 +42,12 @@ Instruction get_instruction_from_line(char* line);
 void get_numbers_from_token(int* numbers, char* token);
 Point* get_placed_point(Point** list, int to_index, char* name);
 void get_midpoint_from_points(int* midpoint_coords, Point* A, Point* B);
+bool check_coords_for_point(Point** point_list, int num_points, int X, int Y);
 int parse_file_lines(char** dest_list, char* filename, int max_lines, int buffer_len);
-int make_point_list(Point** dest_list, char** src_list, int line_count, int* shovel_coords);
-int point_list_pass(Point** point_list, int point_count, int* shovel_coords);
+int make_point_list(Point** dest_list, char** src_list, int line_count, int* shovel_coords, int* max_magnitude);
+int point_list_pass(Point** point_list, int point_count, int* shovel_coords, int* max_magnitude);
+void find_X(Point** point_list, int num_points, int max_magnitude, int* center_X_coords);
+int check_X(Point** point_list, int num_points, int A_x, int A_y, int B_x, int B_y);
 
 
 void initialize_blank_point(Point* target) {
@@ -91,6 +98,14 @@ void get_midpoint_from_points(int* midpoint_coords, Point* A, Point* B) {
     midpoint_coords[1] = (int)((A->Y + B->Y) / 2);
 }
 
+bool check_coords_for_point(Point** point_list, int num_points, int target_X, int target_Y) {
+    for (int i=0; i<num_points; i++) {
+        if (!point_list[i]->is_placed) { continue; }
+        if (point_list[i]->X == target_X && point_list[i]->Y == target_Y) { return true; }
+    }
+    return false;
+}
+
 int parse_file_lines(char** dest_list, char* filename, int max_lines, int buffer_len) {
     if (DEBUG_PARSE_FILE) { printf("parsing file.\n"); }
     int line = 0;
@@ -116,7 +131,7 @@ int parse_file_lines(char** dest_list, char* filename, int max_lines, int buffer
     return line;
 }
 
-int make_point_list(Point** dest_list, char** src_list, int line_count, int* shovel_coords) {
+int make_point_list(Point** dest_list, char** src_list, int line_count, int* shovel_coords, int* max_magnitude) {
     int count = 0;
     int dep_count = 0; // DEBUG
 
@@ -151,11 +166,11 @@ int make_point_list(Point** dest_list, char** src_list, int line_count, int* sho
                 if (DEBUG_INITIAL_PLACE) { printf("\tis_placed=%d\n", dest_list[i]->is_placed); }
                 count++;
                 if (DEBUG_INITIAL_PLACE) { printf("\t\tplaced_count=%d\n", count); }
+                if (abs(dest_list[i]->X) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->X); }
+                if (abs(dest_list[i]->Y) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->Y); }
                 if (strcmp(dest_list[i]->name, "SHOVEL") == 0) {
-                    printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)!\n\n", dest_list[i]->X, dest_list[i]->Y);
                     shovel_coords[0] = dest_list[i]->X;
                     shovel_coords[1] = dest_list[i]->Y;
-                    return INT_MAX;
                 }
                 continue;
             case BETWEEN:
@@ -190,11 +205,11 @@ int make_point_list(Point** dest_list, char** src_list, int line_count, int* sho
                     dep_count++; // DEBUG
                     if (DEBUG_INITIAL_PLACE) { printf("\t\tcount=%d\n", count); }
                     if (DEBUG_INITIAL_PLACE) { printf("\t\tdependent points placed: %d\n", dep_count); }
+                    if (abs(dest_list[i]->X) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->X); }
+                    if (abs(dest_list[i]->Y) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->Y); }
                     if (strcmp(dest_list[i]->name, "SHOVEL") == 0) {
-                        printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)!\n\n", dest_list[i]->X, dest_list[i]->Y);
                         shovel_coords[0] = dest_list[i]->X;
                         shovel_coords[1] = dest_list[i]->Y;
-                        return INT_MAX;
                     }
                 } else {
                     if (DEBUG_INITIAL_PLACE) { printf("\trelative points not yet placed; skipping for now...\n"); }
@@ -206,7 +221,6 @@ int make_point_list(Point** dest_list, char** src_list, int line_count, int* sho
                 if (DEBUG_INITIAL_PLACE) { printf("\t'%s'::'is'\n", token); }
                 token = strtok(NULL, " "); // [REL_X,REL_Y]
                 strcpy(dest_list[i]->rel_point1, token);
-                // int bookmark = (strstr(src_list[i], token) - src_list[i]) / sizeof(char);
                 if (DEBUG_INITIAL_PLACE) { printf("\tgetting numbers from '%s'\n", token); }
                 get_numbers_from_token(coordinates, token);
                 dest_list[i]->rel_X = coordinates[0];
@@ -229,11 +243,11 @@ int make_point_list(Point** dest_list, char** src_list, int line_count, int* sho
                     dep_count++; // DEBUG
                     if (DEBUG_INITIAL_PLACE) { printf("\t\tcount=%d\n", count); }
                     if (DEBUG_INITIAL_PLACE) { printf("\t\tdependent points placed: %d\n", dep_count); }
+                    if (abs(dest_list[i]->X) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->X); }
+                    if (abs(dest_list[i]->Y) > *max_magnitude) { *max_magnitude = abs(dest_list[i]->Y); }
                     if (strcmp(dest_list[i]->name, "SHOVEL") == 0) {
-                        printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)!\n\n", dest_list[i]->X, dest_list[i]->Y);
                         shovel_coords[0] = dest_list[i]->X;
                         shovel_coords[1] = dest_list[i]->Y;
-                        return INT_MAX;
                     }
                 } else {
                     if (DEBUG_INITIAL_PLACE) { printf("\trelative point not yet placed; skipping for now...\n"); }
@@ -244,9 +258,10 @@ int make_point_list(Point** dest_list, char** src_list, int line_count, int* sho
                 break;
         }
     }
+    return count;
 }
 
-int point_list_pass(Point** point_list, int point_count, int* shovel_coords) {
+int point_list_pass(Point** point_list, int point_count, int* shovel_coords, int* max_magnitude) {
     int placed = 0;
     int coordinates[2] = {0, 0};
 
@@ -256,7 +271,6 @@ int point_list_pass(Point** point_list, int point_count, int* shovel_coords) {
         switch (point_list[i]->instr) {
             case AT:
                 printf("\nWARNING: POINT WITH 'AT' INSTR NOT MARKED AS PLACED: '%s' (i=%d)\n\n", point_list[i]->name, i);
-                // TODO?
                 continue;
             case BETWEEN:
                 Point* A = get_placed_point(point_list, point_count, point_list[i]->rel_point1);
@@ -267,14 +281,14 @@ int point_list_pass(Point** point_list, int point_count, int* shovel_coords) {
                     point_list[i]->Y = coordinates[1];
                     point_list[i]->is_placed = true;
                     placed++;
-                    if (DEBUG_SUCCESSIVE_PASSES) { 
-                        printf("\t\tBetween %s:(%d,%d) AND %s:(%d,%d) = (%d,%d)\n", A->name, A->X, A->Y, B->name, B->X, B->Y, point_list[i]->X, point_list[i]->Y);
+                    if (DEBUG_SUCCESSIVE_PASSES) {
+                        printf("\t\tBetween %s=(%d,%d) AND %s=(%d,%d) = (%d,%d)\n", A->name, A->X, A->Y, B->name, B->X, B->Y, point_list[i]->X, point_list[i]->Y);
                     }
+                    if (abs(point_list[i]->X) > *max_magnitude) { *max_magnitude = abs(point_list[i]->X); }
+                    if (abs(point_list[i]->Y) > *max_magnitude) { *max_magnitude = abs(point_list[i]->Y); }
                     if (strcmp(point_list[i]->name, "SHOVEL") == 0) {
-                        printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)!\n\n", point_list[i]->X, point_list[i]->Y);
                         shovel_coords[0] = point_list[i]->X;
                         shovel_coords[1] = point_list[i]->Y;
-                        return INT_MAX;
                     }
                 }
                 continue;
@@ -285,12 +299,12 @@ int point_list_pass(Point** point_list, int point_count, int* shovel_coords) {
                     point_list[i]->Y = relative->Y + point_list[i]->rel_Y;
                     point_list[i]->is_placed = true;
                     placed++;
-                    if (DEBUG_SUCCESSIVE_PASSES) { printf("\t%d, i=%d: placed new FROM point '%s' at (%d,%d)\n", placed, i, point_list[i]->name, point_list[i]->X, point_list[i]->Y); }
+                    if (DEBUG_SUCCESSIVE_PASSES) { printf("\t%d, i=%d: placed new FROM (%d,%d) point '%s' at (%d,%d)\n", placed, i, point_list[i]->rel_X, point_list[i]->rel_Y, point_list[i]->name, point_list[i]->X, point_list[i]->Y); }
+                    if (abs(point_list[i]->X) > *max_magnitude) { *max_magnitude = abs(point_list[i]->X); }
+                    if (abs(point_list[i]->Y) > *max_magnitude) { *max_magnitude = abs(point_list[i]->Y); }
                     if (strcmp(point_list[i]->name, "SHOVEL") == 0) {
-                        printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)!\n\n", point_list[i]->X, point_list[i]->Y);
                         shovel_coords[0] = point_list[i]->X;
                         shovel_coords[1] = point_list[i]->Y;
-                        return INT_MAX;
                     }
                 }
                 continue;
@@ -303,7 +317,103 @@ int point_list_pass(Point** point_list, int point_count, int* shovel_coords) {
     return placed;
 }
 
+void find_X(Point** point_list, int num_points, int max_magnitude, int* center_X_coords) {
+    // printf("\nTEST1: %d, %d, %d, %d\n\n", check_coords_for_point(point_list, num_points, 11786,10693), check_coords_for_point(point_list, num_points, 16169,20415), check_coords_for_point(point_list, num_points, 10962,9864), check_coords_for_point(point_list, num_points, 10095,10552));
+    for (int i=0; i<num_points; i++) {
+        if (!point_list[i]->is_placed) {
+            // printf("Skip point %d (not placed)...\n", i);
+            if (DEBUG_FIND_X) { printf("Skip %d...  ", i); }
+            continue;
+        }
 
+        int local_X = point_list[i]->X;
+        int local_Y = point_list[i]->Y;
+        bool NE = true;
+        bool NW = true;
+        bool SW = true;
+        bool SE = true;
+
+        if (DEBUG_FIND_X) { printf("\n\n\ti=%d:(%d,%d)\n", i, local_X, local_Y); }
+        int j = 0;
+        int safety_int = INT_MAX/2;
+        while (safety_int-- > 0 && NE && NW && SW && SE) {
+            j++;
+            if (DEBUG_FIND_X) { printf("\t\tj=%d: ", j); }
+            NE = check_coords_for_point(point_list, num_points, local_X+j, local_Y+j);
+            NW = check_coords_for_point(point_list, num_points, local_X-j, local_Y+j);
+            SW = check_coords_for_point(point_list, num_points, local_X-j, local_Y-j);
+            SE = check_coords_for_point(point_list, num_points, local_X+j, local_Y-j);
+            if (DEBUG_FIND_X_DETAIL) { printf("center=(%d,%d); [(%d,%d):%d, (%d,%d):%d, (%d,%d):%d, (%d,%d):%d]\n", local_X, local_Y, local_X+j, local_Y+j, NE, local_X-j, local_Y+j, NW, local_X-j, local_Y-j, SW, local_X+j, local_Y-j, SE); }
+        }
+        if (j > 1) {
+            printf("Found X of radius %d at (%d,%d)\n", j, point_list[i]->X, point_list[i]->Y);
+        }
+
+        if (DEBUG_FIND_X) { printf("\n"); }
+
+        // int local_X = point_list[i]->X;
+        // int local_Y = point_list[i]->Y;
+        // bool look_NE = true;
+        // bool look_NW = true;
+        // bool look_SW = true;
+        // bool look_SE = true;
+
+        // int j=1;
+        // int span = 0;
+        // while (look_NE || look_NW || look_SW || look_SE) {
+        //     if (j>1) { printf("\t\tNEW ROUND!\n"); }
+        //     printf("\n\tBEGIN i=%d,j=%d: \tNE=%d, NW=%d, SW=%d, SE=%d\n", i, j, look_NE, look_NW, look_SW, look_SE);
+        //     if (look_NE) {
+        //         printf("\t\tNE Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X+(j*2), local_Y+(j*2));
+        //         span = check_X(point_list, num_points, local_X, local_Y, local_X+(j*2), local_Y+(j*2));
+        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", span, local_X+j, local_Y+j); }
+        //     }
+        //     if (look_NW) {
+        //         printf("\t\tNW Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X-(j*2), local_Y+(j*2));
+        //         span = check_X(point_list, num_points, local_X, local_Y, local_X-(j*2), local_Y+(j*2));
+        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X-j, local_Y+j); }
+        //     }
+        //     if (look_SW) {
+        //         printf("\t\tSW Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X-(j*2), local_Y-(j*2));
+        //         span = check_X(point_list, num_points, local_X, local_Y, local_X-(j*2), local_Y-(j*2));
+        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X-j, local_Y-j); }
+        //     }
+        //     if (look_SE) {
+        //         printf("\t\tSE Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X+(j*2), local_Y-(j*2));
+        //         span = check_X(point_list, num_points, local_X, local_Y, local_X+(j*2), local_Y-(j*2));
+        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X+j, local_Y-j); }
+        //     }
+
+        //     j++;
+        //     if (look_NE) { look_NE = check_coords_for_point(point_list, num_points, local_X+(j*2), local_Y+(j*2)); }
+        //     if (look_NW) { look_NW = check_coords_for_point(point_list, num_points, local_X-(j*2), local_Y+(j*2)); }
+        //     if (look_SW) { look_SW = check_coords_for_point(point_list, num_points, local_X-(j*2), local_Y-(j*2)); }
+        //     if (look_SE) { look_SE = check_coords_for_point(point_list, num_points, local_X+(j*2), local_Y-(j*2)); }
+        //     printf("\tEND i=%d,j=%d: \tNE=%d, NW=%d, SW=%d, SE=%d\n", i, j, look_NE, look_NW, look_SW, look_SE);
+        // }
+    }
+}
+
+int check_X(Point** point_list, int num_points, int A_x, int A_y, int B_x, int B_y) {
+    int span = (abs(A_x - B_x) / 2) + 1;
+    int center_X = (A_x + B_x) / 2;
+    int center_Y = (A_y + B_y) / 2;
+    int i = 1;
+    bool NE = check_coords_for_point(point_list, num_points, center_X+i, center_Y+i);
+    bool NW = check_coords_for_point(point_list, num_points, center_X-i, center_Y+i);
+    bool SW = check_coords_for_point(point_list, num_points, center_X-i, center_Y-i);
+    bool SE = check_coords_for_point(point_list, num_points, center_X+i, center_Y-i);
+    while (NE && NW && SW && SE) {
+        printf("check i=%d:\tNE=%d, NW=%d, SW=%d, SE=%d", i, NE, NW, SW, SE);
+        if (i == span) { return (2*i)+1; }
+        i++;
+        NE = check_coords_for_point(point_list, num_points, center_X+i, center_Y+i);
+        NW = check_coords_for_point(point_list, num_points, center_X-i, center_Y+i);
+        SW = check_coords_for_point(point_list, num_points, center_X-i, center_Y-i);
+        SE = check_coords_for_point(point_list, num_points, center_X+i, center_Y-i);
+    }
+    return 0;
+}
 
 int main() {
     if (DEBUG_MAIN) { printf("\nenter main.\n"); }
@@ -321,8 +431,9 @@ int main() {
     Point** point_list = malloc(sizeof(Point*) * num_lines);
     if (DEBUG_MAIN) { printf("building point list...\n"); }
     int shovel_coords[2] = {0, 0};
-    int points_placed = make_point_list(point_list, instructions_list, num_lines, shovel_coords);
-    printf("\nFinished. Placed %d points on initial pass.\n", points_placed); // DEBUG
+    int max_magnitude = 0;
+    int points_placed = make_point_list(point_list, instructions_list, num_lines, shovel_coords, &max_magnitude);
+    printf("\nFinished initial pass: placed %d points.\n", points_placed); // DEBUG
 
     for (int i=0; i<num_lines; i++)  { free(instructions_list[i]); }
     if (DEBUG_MAIN) { printf("freed instructions_list lines...\n"); }
@@ -331,16 +442,31 @@ int main() {
 
     int pass = 0;
     while (pass++ < MAX_PASSES && points_placed > 0) {
-        points_placed = point_list_pass(point_list, num_lines, shovel_coords);
-        if (DEBUG_SUCCESSIVE_PASSES) { printf("pass %d: placed %d points.\n", pass, points_placed); }
+        points_placed = point_list_pass(point_list, num_lines, shovel_coords, &max_magnitude);
+        if (DEBUG_PLACED_SUCCESSIVE) { printf("\tPass %d: placed %d additional points.\n", pass+1, points_placed); }
     }
-    if (DEBUG_SUCCESSIVE_PASSES) {
+    printf("Zero additional points placed. Ceasing further passes.\n");
+
+    if (DEBUG_UNPLACED_POINTS) {
         int unplaced = 0;
         for (int i=0; i<num_lines; i++) {
             if (!point_list[i]->is_placed) { unplaced++; }
         }
-        printf("\nTOTAL OF %d POINTS STILL NOT PLACED...\n\n", unplaced);
+        printf("\nThere is still a total of %d unplaced points.\n\n", unplaced);
     }
+
+    printf("\nPART ONE: SHOVEL COORDINATES=(%d,%d)\n\n", shovel_coords[0], shovel_coords[1]);
+
+    // BEGIN PART 2:
+
+    printf("Maximum coordinate magnitude=%d\n", max_magnitude);
+
+    // printf("\nTEST0: %d, %d, %d, %d\n\n", check_coords_for_point(point_list, num_lines, 11786,10693), check_coords_for_point(point_list, num_lines, 16169,20415), check_coords_for_point(point_list, num_lines, 10962,9864), check_coords_for_point(point_list, num_lines, 10095,10552));
+
+    int X_location[2] = {0, 0};
+    find_X(point_list, num_lines, max_magnitude, X_location);
+
+    printf("\nPART TWO: X CENTERED AT (%d,%d)\n\n", X_location[0], X_location[1]);
 
 
     for (int i=0; i<num_lines; i++)  { free(point_list[i]); }
