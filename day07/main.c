@@ -13,8 +13,8 @@
 #define DEBUG_SUCCESSIVE_PASSES 0
 #define DEBUG_PLACED_SUCCESSIVE 0
 #define DEBUG_UNPLACED_POINTS 1
-#define DEBUG_FIND_X 1
-#define DEBUG_FIND_X_DETAIL 1
+#define DEBUG_FIND_X 0
+#define DEBUG_FIND_X_DETAIL 0
 
 
 typedef enum Instruction {
@@ -318,7 +318,6 @@ int point_list_pass(Point** point_list, int point_count, int* shovel_coords, int
 }
 
 void find_X(Point** point_list, int num_points, int max_magnitude, int* center_X_coords) {
-    // printf("\nTEST1: %d, %d, %d, %d\n\n", check_coords_for_point(point_list, num_points, 11786,10693), check_coords_for_point(point_list, num_points, 16169,20415), check_coords_for_point(point_list, num_points, 10962,9864), check_coords_for_point(point_list, num_points, 10095,10552));
     for (int i=0; i<num_points; i++) {
         if (!point_list[i]->is_placed) {
             // printf("Skip point %d (not placed)...\n", i);
@@ -350,47 +349,6 @@ void find_X(Point** point_list, int num_points, int max_magnitude, int* center_X
         }
 
         if (DEBUG_FIND_X) { printf("\n"); }
-
-        // int local_X = point_list[i]->X;
-        // int local_Y = point_list[i]->Y;
-        // bool look_NE = true;
-        // bool look_NW = true;
-        // bool look_SW = true;
-        // bool look_SE = true;
-
-        // int j=1;
-        // int span = 0;
-        // while (look_NE || look_NW || look_SW || look_SE) {
-        //     if (j>1) { printf("\t\tNEW ROUND!\n"); }
-        //     printf("\n\tBEGIN i=%d,j=%d: \tNE=%d, NW=%d, SW=%d, SE=%d\n", i, j, look_NE, look_NW, look_SW, look_SE);
-        //     if (look_NE) {
-        //         printf("\t\tNE Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X+(j*2), local_Y+(j*2));
-        //         span = check_X(point_list, num_points, local_X, local_Y, local_X+(j*2), local_Y+(j*2));
-        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", span, local_X+j, local_Y+j); }
-        //     }
-        //     if (look_NW) {
-        //         printf("\t\tNW Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X-(j*2), local_Y+(j*2));
-        //         span = check_X(point_list, num_points, local_X, local_Y, local_X-(j*2), local_Y+(j*2));
-        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X-j, local_Y+j); }
-        //     }
-        //     if (look_SW) {
-        //         printf("\t\tSW Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X-(j*2), local_Y-(j*2));
-        //         span = check_X(point_list, num_points, local_X, local_Y, local_X-(j*2), local_Y-(j*2));
-        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X-j, local_Y-j); }
-        //     }
-        //     if (look_SE) {
-        //         printf("\t\tSE Check: (%d,%d) to (%d,%d)\n", local_X, local_Y, local_X+(j*2), local_Y-(j*2));
-        //         span = check_X(point_list, num_points, local_X, local_Y, local_X+(j*2), local_Y-(j*2));
-        //         if (span > 0) { printf("\n\t\t\t\tX of SIZE %d FOUND CENTERED AT (%d,%d)!\n\n", (j*2)+1, local_X+j, local_Y-j); }
-        //     }
-
-        //     j++;
-        //     if (look_NE) { look_NE = check_coords_for_point(point_list, num_points, local_X+(j*2), local_Y+(j*2)); }
-        //     if (look_NW) { look_NW = check_coords_for_point(point_list, num_points, local_X-(j*2), local_Y+(j*2)); }
-        //     if (look_SW) { look_SW = check_coords_for_point(point_list, num_points, local_X-(j*2), local_Y-(j*2)); }
-        //     if (look_SE) { look_SE = check_coords_for_point(point_list, num_points, local_X+(j*2), local_Y-(j*2)); }
-        //     printf("\tEND i=%d,j=%d: \tNE=%d, NW=%d, SW=%d, SE=%d\n", i, j, look_NE, look_NW, look_SW, look_SE);
-        // }
     }
 }
 
@@ -461,13 +419,10 @@ int main() {
 
     printf("Maximum coordinate magnitude=%d\n", max_magnitude);
 
-    // printf("\nTEST0: %d, %d, %d, %d\n\n", check_coords_for_point(point_list, num_lines, 11786,10693), check_coords_for_point(point_list, num_lines, 16169,20415), check_coords_for_point(point_list, num_lines, 10962,9864), check_coords_for_point(point_list, num_lines, 10095,10552));
-
     int X_location[2] = {0, 0};
     find_X(point_list, num_lines, max_magnitude, X_location);
 
     printf("\nPART TWO: X CENTERED AT (%d,%d)\n\n", X_location[0], X_location[1]);
-
 
     for (int i=0; i<num_lines; i++)  { free(point_list[i]); }
     if (DEBUG_MAIN) { printf("freed point_list items...\n"); }
